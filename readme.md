@@ -4,6 +4,10 @@ A chaotic 3D arcade prototype built with **Three.js**.
 
 Drive a cash-powered tank, blast through obstacles, dodge invoice attacks from ATMs, survive vending machine counterfire, and push through all 10 stages to reach the wedding hall.
 
+## Play the Game
+Use the live demo here:
+[Play on GitHub Pages](https://stillafroginthewell.github.io/Getting-married-is-expensive-demo-public/)
+
 
 ## Overview
 
