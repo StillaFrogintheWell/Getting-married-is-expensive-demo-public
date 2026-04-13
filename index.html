@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cash Bundle Breaker 3D Full Prototype - Invoice Fix + Vending Mod</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #183052 0%, #0c1730 42%, #08101e 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    #app { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(96vw, 1240px);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .pill {
+      background: rgba(255,255,255,0.92);
+      color: #111827;
+      border: 2px solid #0f172a;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meterIcons{
+      font-size: 18px;
+      letter-spacing: 1px;
+      line-height: 1;
+      display: inline-block;
+      transform: translateY(1px);
+    }
+    .meterNum{
+      font-size: 12px;
+      font-weight: 900;
+      opacity: 0.7;
+      padding-left: 2px;
+    }
+
+    #miniWrap, #legend {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.25);
+      z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+    #miniWrap {
+      top: 74px;
+      left: 12px;
+      width: 248px;
+      padding: 10px 10px 12px;
+      transform: none;
+    }
+    #miniWrap h3, #legend h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      text-align: center;
+      color: #e2e8f0;
+    }
+    #miniMap {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #08111f;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    #miniText {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+      text-align: center;
+      line-height: 1.45;
+    }
+    #legend {
+      top: 74px;
+      right: 12px;
+      width: min(340px, 48vw);
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+      color: #e5e7eb;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.22);
+      flex: 0 0 12px;
+      display: inline-block;
+    }
+
+    #help {
+      position: absolute;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(96vw, 1180px);
+      background: rgba(255,255,255,0.92);
+      color: #111827;
+      border: 2px solid #0f172a;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.58;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 15, 28, 0.34);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+    }
+    .hidden { display: none !important; }
+    .card {
+      width: min(92vw, 940px);
+      background: rgba(255,255,255,0.97);
+      color: #111827;
+      border: 4px solid #0f172a;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+    }
+    .center { text-align: center; }
+    .card h1, .card h2 {
+      margin: 0 0 12px;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .card h1 { font-size: clamp(28px, 4.4vw, 42px); }
+    .card h2 { font-size: clamp(26px, 4vw, 38px); }
+    .card p { margin: 8px 0; line-height: 1.68; }
+    .note-list {
+      margin: 10px auto 0;
+      max-width: 780px;
+      text-align: left;
+    }
+    .note-list p { margin: 6px 0; }
+    .note-list strong { display: inline-block; min-width: 168px; }
+    .small { font-size: 13px; color: #475569; }
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .rule-grid div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    ul.rules {
+      margin: 12px 0 0;
+      padding-left: 22px;
+      line-height: 1.75;
+      font-size: 15px;
+    }
+    button {
+      margin-top: 12px;
+      font-size: 18px;
+      font-weight: 800;
+      border: 3px solid #0f172a;
+      background: linear-gradient(180deg, #86efac, #22c55e);
+      color: #111827;
+      border-radius: 14px;
+      padding: 12px 22px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #15803d;
+    }
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 4px 0 #15803d;
+    }
+
+    #mobile {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(96vw, 760px);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 14px;
+      user-select: none;
+      z-index: 22;
+    }
+    .group { display: flex; gap: 10px; }
+    .group.stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dpad8 {
+      display: grid;
+      grid-template-columns: 64px 64px 64px;
+      grid-template-rows: 54px 54px 54px;
+      grid-template-areas:
+        "upLeft up upRight"
+        "left center right"
+        "downLeft down downRight";
+      gap: 8px;
+      align-items: center;
+      justify-items: center;
+    }
+    .dpad-center {
+      grid-area: center;
+      width: 64px;
+      height: 54px;
+      border-radius: 14px;
+      border: 3px solid rgba(15,23,42,0.35);
+      background: rgba(255,255,255,0.18);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    }
+    .btn {
+      width: 64px;
+      height: 54px;
+      border-radius: 14px;
+      border: 3px solid #0f172a;
+      background: rgba(255,255,255,0.92);
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: 0 8px 14px rgba(0,0,0,0.18);
+    }
+    .btn.diag {
+      font-size: 20px;
+    }
+    .btn.wide {
+      width: 156px;
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      font-size: 18px;
+    }
+    .btn.pause {
+      background: linear-gradient(180deg, #bfdbfe, #60a5fa);
+      font-size: 18px;
+    }
+
+    #upLeftBtn { grid-area: upLeft; }
+    #upBtn { grid-area: up; }
+    #upRightBtn { grid-area: upRight; }
+    #leftBtn { grid-area: left; }
+    #rightBtn { grid-area: right; }
+    #downLeftBtn { grid-area: downLeft; }
+    #downBtn { grid-area: down; }
+    #downRightBtn { grid-area: downRight; }
+
+    @media (min-width: 980px) {
+      #mobile { display: none; }
+    }
+    @media (max-width: 979px) {
+      #miniWrap {
+        top: 50%;
+        left: 8px;
+        width: min(192px, 44vw);
+        padding: 8px;
+        transform: translateY(-50%);
+      }
+      #legend {
+        top: 100px;
+        right: 8px;
+        bottom: auto;
+        width: min(226px, 47vw);
+        font-size: 11px;
+      }
+      #help {
+        bottom: 70px;
+        width: min(94vw, 760px);
+        font-size: 12px;
+      }
+      .pill { font-size: 12px; padding: 6px 10px; }
+      .card { padding: 18px 16px; }
+      .note-list strong { min-width: 124px; }
+      .rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 13px; }
+      ul.rules { font-size: 14px; line-height: 1.6; }
+      .meterIcons{ font-size: 16px; }
+    }
+
+#about-link {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+
+  font-size: 18px;
+  padding: 6px 10px;
+  border-radius: 6px;
+
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  text-decoration: none;
+
+  z-index: 9999;
+}
+
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="hud">
+    <div class="pill" id="stageText">Stage: 1 / 10</div>
+    <div class="pill" id="themeText">Theme: Grassland</div>
+    <div class="pill" id="cashText">Cash: 💴💴💴</div>
+    <div class="pill" id="hpText">HP: 💰💰💰</div>
+    <div class="pill" id="wallText">Walls Broken: 0</div>
+    <div class="pill" id="scoreText">Score: 0</div>
+    <div class="pill" id="stateText">State: Normal</div>
+    <div class="pill" id="chargeText">Charge: Tap Space = Bomb / Hold Space = Charge Lv1 / Keep Holding = Lv2 ⚡⚡</div>
+  </div>
+
+  <div id="miniWrap">
+    <h3>Mini Map</h3>
+    <canvas id="miniMap" width="220" height="132"></canvas>
+    <div id="miniText">Blue=Player / Green=Start / Orange=Goal / Gold=Unbreakable / Brown=Brick / Colored=ATM / Cyan=Vending</div>
+  </div>
+
+  <div id="legend">
+    <h3>3D Notes</h3>
+    <div class="legend-row"><span class="swatch" style="background:#16a34a"></span> Start</div>
+    <div class="legend-row"><span class="swatch" style="background:#f59e0b"></span> Goal</div>
+    <div class="legend-row"><span class="swatch" style="background:#f8d64e"></span> Gold wall = unbreakable</div>
+    <div class="legend-row"><span class="swatch" style="background:#8b5a2b"></span> Brick block = breakable</div>
+    <div class="legend-row"><span class="swatch" style="background:#8b5cf6"></span> Sniper ATM</div>
+    <div class="legend-row"><span class="swatch" style="background:#ef4444"></span> Rapid ATM</div>
+    <div class="legend-row"><span class="swatch" style="background:#f97316"></span> Heavy ATM</div>
+    <div class="legend-row"><span class="swatch" style="background:#22d3ee"></span> Vending machine = hit it, it throws juice</div>
+    <div class="legend-row"><span class="swatch" style="background:#22d3ee"></span> Charge Lv1 = piercing / 3 cash</div>
+    <div class="legend-row"><span class="swatch" style="background:#c084fc"></span> Charge Lv2 = stronger / 6 cash / huge recoil</div>
+    <div class="legend-row"><span class="swatch" style="background:#fde047"></span> Lv2 stop = yellow/blue electric stun + ??? confusion</div>
+    <div class="legend-row"><span class="swatch" style="background:#38bdf8"></span> Juice hit = wet only / no damage</div>
+  </div>
+
+  <div id="help">
+    <strong>PC:</strong> Move with WASD / Arrow keys.
+    <strong>Tap Space</strong> = normal cash bomb.
+    <strong>Hold Space</strong> = <strong>Charge Lv1</strong> (piercing / cost 3).
+    <strong>Keep holding longer</strong> = <strong>Charge Lv2</strong> (cost 6 / random multi-power / huge recoil).
+    <strong>ATMs</strong> throw invoices.
+    <strong>Vending machines</strong> retaliate with juice when hit by your cash attack, but it only makes you wet.
+    <strong>Stage start</strong> gives a temporary all-direction cash shield.
+    <strong>Mobile:</strong> use the 8-way pad, hold fire to charge, and tap <strong>Pause</strong> to show the mini map.
+  </div>
+
+  <div id="mobile">
+    <div class="dpad8" id="dpad">
+      <div class="btn diag" id="upLeftBtn">↖</div>
+      <div class="btn" id="upBtn">▲</div>
+      <div class="btn diag" id="upRightBtn">↗</div>
+      <div class="btn" id="leftBtn">◀</div>
+      <div class="dpad-center"></div>
+      <div class="btn" id="rightBtn">▶</div>
+      <div class="btn diag" id="downLeftBtn">↙</div>
+      <div class="btn" id="downBtn">▼</div>
+      <div class="btn diag" id="downRightBtn">↘</div>
+    </div>
+    <div class="group stack">
+      <div class="btn wide" id="fireBtn">💴 Hold Fire</div>
+      <div class="btn wide pause" id="pauseBtn">⏸ Pause</div>
+    </div>
+  </div>
+
+  <div id="titleOverlay" class="overlay">
+    <div class="card center">
+      <h1>💴 Cash Bundle Breaker 3D Full Prototype</h1>
+      <div class="note-list">
+        <p><strong>Start Shield</strong> Each stage begins with a short no-damage state and a full-direction cash barrier.</p>
+        <p><strong>Normal Bomb</strong> Tap Space / tap fire. Costs 1 cash bundle.</p>
+        <p><strong>Charge Lv1</strong> Hold long enough. Costs 3 cash bundles and keeps the current piercing attack.</p>
+        <p><strong>Charge Lv2</strong> Hold longer. Costs 6 cash bundles, deals random multi-power damage, and launches you backward.</p>
+        <p><strong>Vending Machine</strong> Hit it with your cash attack and it throws juice back at you. Getting hit only makes you wet.</p>
+      </div>
+      <p class="small">Prototype only: simplified shapes, no advanced physics, and Three.js loads from a CDN.</p>
+      <button id="titleStartBtn">Start</button>
+    </div>
+  </div>
+
+  <div id="stageIntroOverlay" class="overlay hidden">
+    <div class="card">
+      <h2>Stage 1 Rules</h2>
+      <div class="rule-grid">
+        <div><span class="swatch" style="background:#16a34a"></span> START</div>
+        <div><span class="swatch" style="background:#f59e0b"></span> GOAL</div>
+        <div><span class="swatch" style="background:#f8d64e"></span> Gold Wall</div>
+        <div><span class="swatch" style="background:#8b5a2b"></span> Brick Block</div>
+        <div><span class="swatch" style="background:#8b5cf6"></span> Sniper ATM</div>
+        <div><span class="swatch" style="background:#ef4444"></span> Rapid ATM</div>
+        <div><span class="swatch" style="background:#f97316"></span> Heavy ATM</div>
+        <div><span class="swatch" style="background:#22d3ee"></span> Vending</div>
+      </div>
+      <ul class="rules">
+        <li>Random map, but a valid route to the goal always exists.</li>
+        <li>Gold walls are permanent. Brick blocks can be blown apart.</li>
+        <li>ATMs shoot invoices. Vending machines only respond when hit by your cash attack.</li>
+        <li>Juice shots do <strong>no HP damage</strong> and only make you wet for a moment.</li>
+        <li>Each stage starts with a short <strong>no-damage shield</strong>.</li>
+        <li><strong>Tap Space</strong> for a normal bomb. <strong>Hold Space</strong> for Charge Lv1. Hold longer for <strong>Charge Lv2</strong>.</li>
+        <li><strong>Charge Lv2</strong> is stronger, has bigger lightning, and sends the tank spinning backward with recoil lock.</li>
+        <li>The game is fully paused until you press the button below.</li>
+      </ul>
+      <div style="text-align:center;">
+        <button id="stageStartBtn">Start Stage 1</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="card center" id="resultCard"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<a
+  href="https://www.thai-square.com/earthlings.land.metaverse-nft-game-worlds/my-first-game-development-project-using-generative-ai/"
+  target="_blank"
+  id="about-link"
+>
+    Learn more about the development insights behind this game.
+　　
+
+</a>
+  
+
+ <script src="js/main.min.obf.js"></script>
+  
+</body>
+</html>
+
